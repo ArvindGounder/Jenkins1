@@ -1,28 +1,41 @@
 pipeline {
     agent any
-    options {
-        skipStagesAfterUnstable()
+
+    tools {
+        nodejs 'NodeJS-22'
     }
+
     stages {
-        stage('Build') {
+
+        stage('Checkout') {
             steps {
-                sh 'mvn -B -DskipTests clean package'
+                echo 'Checking out Playwright code...'
+                checkout scm
             }
         }
-        stage('Test') {
+
+        stage('Install Dependencies') {
             steps {
-                sh 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
+                bat 'npm ci'
             }
         }
-        stage('Deliver') { 
+
+        stage('Install Playwright Browsers') {
             steps {
-                sh './jenkins/scripts/deliver.sh' 
+                bat 'npx playwright install'
             }
+        }
+
+        stage('Run Playwright Tests') {
+            steps {
+                bat 'npx playwright test'
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Playwright execution completed.'
         }
     }
 }
